@@ -65,7 +65,7 @@ nav.tabs a em{font-style:normal;font-family:"Archivo";font-weight:600;margin-lef
 .ev.gov{border-color:var(--gov)}.ev.pub{border-color:var(--pub)}
 .ev.mine{font-weight:700}
 .more{font-size:12px;color:var(--mut);font-weight:700}
-@media(max-width:640px){.day{min-height:64px;padding:4px}.ev,.more,.day .cnt{display:none}.cal-head .sub{display:none}.cal-head h2{width:100%}.day .marks{display:flex;gap:3px;flex-wrap:wrap}.cal .wd{padding:6px 4px}}
+@media(max-width:640px){.day{min-height:64px;padding:4px}.ev,.more,.day .cnt{display:none}.cal-head h2{width:100%}.day .marks{display:flex;gap:3px;flex-wrap:wrap}.cal .wd{padding:6px 4px}}
 @media(min-width:641px){.day .marks{display:none}}
 .panel{border-top:3px solid var(--ink)}
 .panel h3{margin:12px 0 2px;font-size:20px}
@@ -234,6 +234,15 @@ footer{border-top:2px dashed var(--line)}
 .gchk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
 .gbox .err{color:var(--red)}
 body.locked>header,body.locked>main,body.locked>footer{display:none}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;gap:2px}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--mut);font-family:"Jua",sans-serif;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--red);box-shadow:var(--sh)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:10px 2px 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.saved{font-size:14px;color:var(--mut)}
+.saved.ok{color:var(--assoc);font-weight:700}
+dialog .toast{position:fixed}
+@media(max-width:640px){.cal-head .seg{display:inline-flex;order:5;width:100%}.cal-head .seg button{flex:1}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack tbody td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -297,10 +306,10 @@ body.locked>header,body.locked>main,body.locked>footer{display:none}
    <button class="btn ghost sm" id="todayBtn" type="button">오늘</button>
    <button class="btn ghost sm" id="next" type="button" aria-label="다음 달">다음 ›</button>
    <span class="sp"></span>
-   <span class="sub" style="margin:0">달력에는 <b>접수 마감일</b>에 표시됩니다</span>
+   <div class="seg" id="modeSeg" role="group" aria-label="달력 기준"><button type="button" data-m="end" aria-pressed="true">접수 마감일</button><button type="button" data-m="ann" aria-pressed="false">결과 발표일</button></div>
   </div>
   <div class="calwrap">
-   <div class="cal" id="cal"></div>
+   <div><div class="cal" id="cal"></div><p class="legend"><span><i class="dot t-gov"></i>정부·공공기관·지자체</span><span><i class="dot t-pub"></i>공기업</span><span><i class="dot t-assoc"></i>협회·위원회·대사관</span><span>✓ 참여함</span><span>🏆 입상</span></p></div>
    <aside class="panel" id="panel"></aside>
   </div>
  </section>
@@ -356,10 +365,11 @@ body.locked>header,body.locked>main,body.locked>footer{display:none}
     <label class="f">결과<select name="result"><option value="pending">발표 대기</option><option value="won">입상</option><option value="lost">미선정</option></select></label>
     <label class="f">수상 내역<input name="award" maxlength="60" placeholder="예: 최우수상"></label>
     <label class="f">받은 상금 (원)<input name="amount" type="number" min="0" step="1000" inputmode="numeric"></label>
-    <label class="f">발표일<input name="wonAt" type="date"></label>
+    <label class="f">실제 발표일<input name="wonAt" type="date"></label>
     <label class="f full">메모<textarea name="memo" maxlength="2000"></textarea></label>
    </div>
-   <div class="dfoot" style="margin-top:10px"><button class="btn sm" type="submit">기록 저장</button></div>
+   <div class="dfoot" style="margin-top:10px;align-items:center"><span class="saved" id="saveState" role="status" aria-live="polite"></span><span class="sp"></span><button class="btn sm" type="submit" id="saveBtn">기록 저장</button></div>
+   <p class="sub" style="margin:6px 0 0;font-size:13px">내용을 바꾸면 자동으로 저장됩니다.</p>
   </form>
 
   <p class="sub" style="margin-top:14px">제출 자료 파일은 이 사이트에 저장되지 않습니다. 메모에 저장 위치(예: 구글 드라이브 링크)를 적어 두세요.</p>
@@ -384,6 +394,7 @@ body.locked>header,body.locked>main,body.locked>footer{display:none}
    <label class="f">총상금 (원)<input name="prize" type="number" min="0" step="10000" inputmode="numeric"></label>
    <label class="f">접수 시작일<input name="regStart" type="date"></label>
    <label class="f">접수 마감일<input name="regEnd" type="date" required></label>
+   <label class="f">결과 발표일<input name="announce" type="date"></label>
    <label class="f full">시상내역<input name="award" maxlength="300"></label>
    <label class="f full">공고 링크<input name="url" type="url" placeholder="https://"></label>
   </div>
@@ -414,7 +425,7 @@ const pd=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new 
 const dday=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
 const ddTxt=s=>{const d=dday(s);return d===null?'상시':d<0?'마감':d===0?'D-DAY':'D-'+d};
 const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+const toast=m=>{const t=$('#toast');const dl=document.querySelector('dialog[open]');(dl||document.body).append(t);t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 const typeKey=t=>t==='공기업'?'pub':(t||'').startsWith('정부')?'gov':'assoc';
 const okUrl=u=>/^https:\/\//.test(u||'');
 
@@ -426,6 +437,8 @@ let db=null,assets=null,col=null;
 const filt={types:new Set(['gov','pub','assoc']),q:'',cat:''};
 let month=(()=>{const t=today();return new Date(t.getFullYear(),t.getMonth(),1)})();
 let selDay=TODAY;
+let calMode='end';
+const dateOf=x=>calMode==='end'?x.regEnd:(x.wonAt||x.announce);
 
 const LS='contests_v2';
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){track=s.track||{};}}catch(e){}
@@ -449,7 +462,7 @@ function visible(L){
 async function saveTrack(id,patch){
  const x=all().find(i=>i.id===id)||{};
  const cur=track[id]||{id};
- const snap=cur.manual?undefined:{title:x.title,host:x.host,hostType:x.hostType,category:x.category,regStart:x.regStart,regEnd:x.regEnd,url:x.url,prize:x.prize,src:x.src};
+ const snap=cur.manual?undefined:{title:x.title,host:x.host,hostType:x.hostType,category:x.category,regStart:x.regStart,regEnd:x.regEnd,announce:x.announce,url:x.url,prize:x.prize,src:x.src};
  const next={...cur,...patch,id,updatedAt:Date.now()};
  if(snap)next.snap=snap,next.title=x.title;
  track[id]=next;render();
@@ -497,12 +510,12 @@ function render(){
  $('#filters').hidden=r==='summary';
  if(r==='calendar')renderCal(V);
  else if(r==='summary')renderSum(s);
- else renderList(r,V);
+ else renderList(r,r==='list'?V:A.filter(x=>!filt.q||((x.title||'')+' '+(x.host||'')).toLowerCase().includes(filt.q.toLowerCase())));
 }
 
 function renderCal(V){
  $('#mLabel').textContent=`${month.getFullYear()}. ${pad(month.getMonth()+1)}`;
- const by={};V.forEach(x=>{if(x.regEnd)(by[x.regEnd]=by[x.regEnd]||[]).push(x)});
+ const by={};V.forEach(x=>{const k=dateOf(x);if(k)(by[k]=by[k]||[]).push(x)});
  Object.values(by).forEach(a=>a.sort((p,q)=>(q.joined?1:0)-(p.joined?1:0)||(q.prize||0)-(p.prize||0)));
  const start=new Date(month);start.setDate(1-month.getDay());
  const end=new Date(month.getFullYear(),month.getMonth()+1,0);
@@ -511,24 +524,25 @@ function renderCal(V){
  for(let i=0;i<cells;i++){
   const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),L=by[k]||[];
   const cls=['day',d.getMonth()!==month.getMonth()?'out':'',d.getDay()===0?'sun':d.getDay()===6?'sat':'',k===TODAY?'today':''].join(' ');
-  const evs=L.slice(0,3).map(x=>`<span class="ev ${typeKey(x.hostType)}${x.joined?' mine':''}">${x.joined?'✓ ':''}${esc(x.title)}</span>`).join('');
+  const evs=L.slice(0,3).map(x=>`<span class="ev ${typeKey(x.hostType)}${x.joined?' mine':''}">${x.result==='won'?'🏆 ':x.joined?'✓ ':''}${esc(x.title)}</span>`).join('');
   const marks=L.slice(0,6).map(x=>`<i class="dot t-${typeKey(x.hostType)}"></i>`).join('');
-  h+=`<button type="button" class="${cls}" data-day="${k}" aria-pressed="${k===selDay}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 마감 ${L.length}건"><span class="n"><span>${d.getDate()}</span>${L.length?`<span class="cnt">${L.length}건</span>`:''}</span>${evs}${L.length>3?`<span class="more">+${L.length-3}건 더</span>`:''}<span class="marks">${marks}</span></button>`;
+  h+=`<button type="button" class="${cls}" data-day="${k}" aria-pressed="${k===selDay}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${calMode==='end'?'마감':'발표'} ${L.length}건"><span class="n"><span>${d.getDate()}</span>${L.length?`<span class="cnt">${L.length}건</span>`:''}</span>${evs}${L.length>3?`<span class="more">+${L.length-3}건 더</span>`:''}<span class="marks">${marks}</span></button>`;
  }
  $('#cal').innerHTML=h;
  renderPanel(V,by);
 }
 function compact(x){
  const d=dday(x.regEnd);const hot=d!==null&&d>=0&&d<=7;
- return `<button class="crow" type="button" data-id="${esc(x.id)}"><i class="dot t-${typeKey(x.hostType)}"></i><span class="ct">${x.joined?'✓ ':''}${esc(x.title)}</span><span class="cd${hot?' hot':''}">${esc(ddTxt(x.regEnd))}</span></button>`;
+ const tag=x.result==='won'?'🏆 ':x.joined?'✓ ':'';const right=calMode==='ann'?(x.joined?'참여함':'발표'):ddTxt(x.regEnd);
+ return `<button class="crow" type="button" data-id="${esc(x.id)}"><i class="dot t-${typeKey(x.hostType)}"></i><span class="ct">${tag}${esc(x.title)}</span><span class="cd${hot&&calMode==='end'?' hot':''}">${esc(right)}</span></button>`;
 }
 function renderPanel(V,by){
  const d=pd(selDay),L=by[selDay]||[];
  const wk=['일','월','화','수','목','금','토'][d.getDay()];
- const ongoing=V.filter(x=>x.regEnd&&x.regEnd>selDay&&(!x.regStart||x.regStart<=selDay)).sort((a,b)=>a.regEnd.localeCompare(b.regEnd));
+ const ongoing=calMode==='end'?V.filter(x=>x.regEnd&&x.regEnd>selDay&&(!x.regStart||x.regStart<=selDay)).sort((a,b)=>a.regEnd.localeCompare(b.regEnd)):[];
  const sec=(label,arr,open)=>arr.length?`<details class="grp"${open?' open':''}><summary><span>${label}</span><b>${arr.length}건</b></summary>${arr.map(compact).join('')}</details>`:'';
  $('#panel').innerHTML=`<h3>${d.getMonth()+1}월 ${d.getDate()}일 (${wk})</h3><p class="ps">대회를 누르면 상세 내용이 열립니다</p>
- ${L.length?sec('이날 접수 마감',L,L.length<=5):'<p class="ps" style="padding:10px 0;border-top:1px solid var(--line)">이날 마감하는 대회가 없습니다</p>'}
+ ${L.length?sec(calMode==='end'?'이날 접수 마감':'이날 결과 발표',L,L.length<=5):`<p class="ps" style="padding:10px 0;border-top:1px solid var(--line)">이날 ${calMode==='end'?'마감하는':'결과를 발표하는'} 대회가 없습니다</p>`}
  ${sec('이날 접수 중',ongoing,false)}`;
 }
 function renderList(r,V){
@@ -540,7 +554,7 @@ function renderList(r,V){
  const msg={list:'조건에 맞는 대회가 없습니다.',joined:'참여 체크한 대회가 없습니다. 대회 상세나 목록에서 “참여함”을 체크하세요.',won:'입상한 대회가 없습니다. 대회 상세의 “내 기록”에서 결과를 입상으로 바꾸면 여기에 모입니다.'};
  $('#list').innerHTML=L.length?L.map(x=>{
   const d=dday(x.regEnd);const cls=d===null?'':d<0?'over':d<=7?'urgent':'';
-  const meta=[x.host,x.regEnd&&('마감 '+x.regEnd),x.prize&&('상금 '+man(x.prize)),x.category].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
+  const meta=[x.host,x.regEnd&&('마감 '+x.regEnd),x.announce&&('발표 '+x.announce),x.prize&&('상금 '+man(x.prize)),x.category].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
   return `<div class="row" data-id="${esc(x.id)}"><div class="dd ${cls}">${esc(ddTxt(x.regEnd))}</div>
   <div><h3><button type="button" data-open>${esc(x.title)}</button></h3><div class="im">${meta}</div><div class="im" style="margin-top:6px">${badges(x)}</div></div>
   <div class="acts"><label class="chk"><input type="checkbox" data-join ${x.joined?'checked':''}> 참여함</label><button class="btn ${x.result==='won'?'red':'ghost'} sm" type="button" data-open>${x.result==='won'?'입상 정보':'상세 · 기록'}</button></div></div>`}).join(''):`<div class="empty">${msg[r]}</div>`;
@@ -574,27 +588,46 @@ function openDetail(id){
  $('#dBadges').innerHTML=badges(x)+(x.src?`<span>출처 ${esc(x.src)}</span>`:'')+(x.gone?'<span>수집 목록에서 내려간 대회</span>':'');
  $('#dTitle').textContent=x.title;
  const d=dday(x.regEnd);
- $('#dSub').innerHTML=`<span style="font:800 18px Archivo;color:${d!==null&&d>=0&&d<=7?'var(--red)':'inherit'}">${esc(ddTxt(x.regEnd))}</span><span>${esc(x.host)}</span>`;
- const F=[['주최·주관',x.host],['주최 유형',x.hostType],['분야',x.categories||x.category],['접수기간',(x.regStart?x.regStart+' ~ ':'')+(x.regEnd||'')+(x.regEnd?` (${ddTxt(x.regEnd)})`:'')],['심사 종료',x.judgeEnd],['총상금',x.prize?won(x.prize):''],['시상내역',x.award],['특전',x.benefit],['참가대상',x.target],['접수방법',x.method],['지역',x.region],['참가비',{free:'무료',paid:'유료'}[x.feeStatus]||(x.src==='직접 입력'?'':'공고에서 확인 필요')],['AI 사용 조건',x.aiRule==='확인 불가'?'공고 본문을 읽지 못해 확인 필요':x.aiRule?'공고에 AI 사용 금지 문구 없음':'']].filter(r=>r[1]);
+ $('#dSub').innerHTML=`<span style="font:800 18px Nunito,sans-serif;color:${d!==null&&d>=0&&d<=7?'var(--red)':'inherit'}">${esc(ddTxt(x.regEnd))}</span><span>${esc(x.host)}</span>`;
+ const F=[['주최·주관',x.host],['주최 유형',x.hostType],['분야',x.categories||x.category],['접수기간',(x.regStart?x.regStart+' ~ ':'')+(x.regEnd||'')+(x.regEnd?` (${ddTxt(x.regEnd)})`:'')],['결과 발표',x.announce?x.announce+(dday(x.announce)>=0?` (${dday(x.announce)===0?'오늘':'D-'+dday(x.announce)})`:''):''],['심사 종료',x.judgeEnd],['총상금',x.prize?won(x.prize):''],['시상내역',x.award],['특전',x.benefit],['참가대상',x.target],['접수방법',x.method],['지역',x.region],['참가비',{free:'무료',paid:'유료',nomention:'공고에 참가비 언급 없음'}[x.feeStatus]||(x.src==='직접 입력'?'':'공고에서 확인 필요')],['AI 사용 조건',x.aiRule==='확인 불가'?'공고 본문을 읽지 못해 확인 필요':x.aiRule?'공고에 AI 사용 금지 문구 없음':'']].filter(r=>r[1]);
  $('#dFacts').innerHTML=F.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
  const urls=[['공고 원문',x.url,1],['주최사 공고',x.homepage],['접수하기',x.applyUrl]];
  (x.alsoAt||[]).forEach(u=>urls.push(['다른 사이트 공고',u]));
  $('#dLinks').innerHTML=urls.map(([l,u,p])=>linkBtn(l,u,p)).join('')||'<span class="sub">등록된 링크가 없습니다.</span>';
  if(x.src==='위비티'&&!x.award)$('#dLinks').insertAdjacentHTML('beforeend','<p class="sub" style="width:100%;margin:4px 0 0">상금, 참가대상 등 세부 내용은 공고 원문에서 확인하세요.</p>');
  const f=$('#winForm').elements;
+ clearTimeout(winT);setSaved(x.joined||x.memo?'저장된 기록이 있습니다':'');
  f.joined.value=x.joined?'1':'0';f.joinedAt.value=x.joinedAt||'';f.result.value=x.result||'pending';f.award.value=x.award2||'';f.amount.value=x.amount||'';f.wonAt.value=x.wonAt||'';f.memo.value=x.memo||'';
  $('#dEdit').hidden=!(track[id]&&track[id].manual);
  renderFiles(x);
  if(!$('#detail').open)$('#detail').showModal();
 }
 function renderFiles(){}
-$('#winForm').addEventListener('submit',e=>{
- e.preventDefault();const f=e.target.elements;
+const hm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function setSaved(msg,ok){const el=$('#saveState');el.textContent=msg;el.className='saved'+(ok?' ok':'')}
+function readWin(){
+ const f=$('#winForm').elements;
  const p={joined:f.joined.value==='1',joinedAt:f.joinedAt.value,result:f.result.value,award2:f.award.value.trim(),amount:Number(f.amount.value)||0,wonAt:f.wonAt.value,memo:f.memo.value};
- if(p.result!=='pending')p.joined=true;
- if(p.joined&&!p.joinedAt)p.joinedAt=TODAY;
- saveTrack(curId,p).then(()=>openDetail(curId));toast(p.result==='won'?'입상 정보를 저장했습니다':'저장했습니다');
-});
+ if(p.result!=='pending'&&!p.joined){p.joined=true;f.joined.value='1'}
+ if(p.joined&&!p.joinedAt){p.joinedAt=TODAY;f.joinedAt.value=TODAY}
+ return p;
+}
+async function commitWin(manual){
+ const p=readWin();
+ setSaved('저장 중…');
+ try{await saveTrack(curId,p)}catch(e){setSaved('저장하지 못했습니다. 다시 눌러 주세요');return}
+ const x=get(curId);if(x){$('#dBadges').innerHTML=badges(x)+(x.src?`<span>출처 ${esc(x.src)}</span>`:'')}
+ setSaved(`✓ 저장되었습니다 (${hm()})`,true);
+ const warn=p.result==='won'&&!p.amount?' · 받은 상금을 넣으면 요약표에 합산됩니다':'';
+ if(warn)setSaved(`✓ 저장되었습니다 (${hm()})${warn}`,true);
+ if(manual)toast(p.result==='won'?'입상 기록이 저장되었습니다':'기록이 저장되었습니다');
+}
+let winT=null;
+$('#winForm').addEventListener('submit',e=>{e.preventDefault();clearTimeout(winT);commitWin(true)});
+$('#winForm').addEventListener('change',()=>{clearTimeout(winT);setSaved('저장 중…');winT=setTimeout(()=>commitWin(false),400)});
+$('#winForm').elements.memo.addEventListener('input',()=>{clearTimeout(winT);setSaved('입력 중…');winT=setTimeout(()=>commitWin(false),1200)});
+
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 
 /* manual add */
@@ -602,7 +635,7 @@ let editing=null;
 function openEdit(x){
  editing=x||null;const f=$('#editForm');f.reset();
  $('#editTitle').textContent=x?'대회 정보 수정':'대회 직접 추가';$('#delBtn').hidden=!x;
- if(x)['title','host','hostType','category','prize','regStart','regEnd','award','url'].forEach(k=>f.elements[k].value=x[k]??'');
+ if(x)['title','host','hostType','category','prize','regStart','regEnd','announce','award','url'].forEach(k=>f.elements[k].value=x[k]??'');
  else if(selDay>=TODAY)f.elements.regEnd.value=selDay;
  $('#edit').showModal();
 }
@@ -612,7 +645,8 @@ $('#editForm').addEventListener('submit',e=>{
  e.preventDefault();const f=e.target.elements;
  const id=editing?editing.id:uid();
  const p={manual:true,src:'직접 입력'};
- ['title','host','hostType','category','regStart','regEnd','award','url'].forEach(k=>p[k]=f[k].value.trim());
+ ['title','host','hostType','category','regStart','regEnd','announce','award','url'].forEach(k=>p[k]=f[k].value.trim());
+ if(p.regStart&&p.regEnd&&p.regStart>p.regEnd){toast('접수 시작일이 마감일보다 늦습니다');return}
  p.prize=Number(f.prize.value)||0;if(p.url&&!okUrl(p.url))p.url='';
  saveTrack(id,p);$('#edit').close();toast(editing?'수정했습니다':'추가했습니다');
  if($('#detail').open)openDetail(id);
@@ -626,6 +660,7 @@ $('#delBtn').addEventListener('click',()=>{
 /* events */
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selDay=b.dataset.day;const d=pd(selDay);if(d.getMonth()!==month.getMonth())month=new Date(d.getFullYear(),d.getMonth(),1);render();if(innerWidth<=980)$('#panel').scrollIntoView({block:'start'})});
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openDetail(b.dataset.id)});
+$('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;calMode=b.dataset.m;document.querySelectorAll('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 $('#prev').addEventListener('click',()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);render()});
 $('#next').addEventListener('click',()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);render()});
 $('#todayBtn').addEventListener('click',()=>{const t=today();month=new Date(t.getFullYear(),t.getMonth(),1);selDay=TODAY;render()});
@@ -636,7 +671,7 @@ $('#cat').addEventListener('input',e=>{filt.cat=e.target.value;render()});
 $('#list').addEventListener('click',e=>{const row=e.target.closest('.row');if(row&&e.target.closest('[data-open]'))openDetail(row.dataset.id)});
 $('#list').addEventListener('change',e=>{
  if(!e.target.matches('[data-join]'))return;const id=e.target.closest('.row').dataset.id;const on=e.target.checked;
- saveTrack(id,on?{joined:true,joinedAt:(track[id]&&track[id].joinedAt)||TODAY}:{joined:false,result:'pending'});toast(on?'참여 완료로 표시했습니다':'참여 표시를 해제했습니다');
+ saveTrack(id,on?{joined:true,joinedAt:(track[id]&&track[id].joinedAt)||TODAY}:{joined:false,result:'pending'});toast(on?'✓ 참여 완료로 저장되었습니다':'참여 표시를 해제했습니다');
 });
 addEventListener('keydown',e=>{if(route()!=='calendar'||document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click()});
 addEventListener('hashchange',render);
@@ -646,7 +681,7 @@ addEventListener('hashchange',render);
    PASS_HASH 가 비어 있으면 처음 열 때 비밀번호를 정하는 화면이 나옵니다.
    나온 글자를 아래 따옴표 안에 붙여넣고 저장하면 그 비밀번호로 잠깁니다.
    (가벼운 잠금입니다. 공모전 목록 feed.json 자체는 공개 파일입니다.) */
-const PASS_HASH = "35145f0f380fe6160c7b188e9731e6a0210466ba9bfa3397442d79fb3fe3011c";
+const PASS_HASH = "";
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('contest-cal:'+t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const GK='contest_gate';
 function unlock(){document.body.classList.remove('locked');$('#gate').hidden=true}

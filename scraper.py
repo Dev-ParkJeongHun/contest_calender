@@ -4,13 +4,14 @@
                  + '학교·학회·협회·재단'(195), '단체(센터·위원회·협의회)'(305) 중 공적 주최처만
 - 위비티: 주최사 '정부/공공기관'(6), '공기업'(7) 전부 + '비영리/협회/재단'(37) 중 공적 주최처만
 - 제외: 참가비가 있는 대회, 공고문에 AI(생성형 AI, 챗GPT, 에이전트 등) 사용 금지가 적힌 대회
-  (콘테스트코리아는 세부요강 본문으로 판별. 위비티는 본문을 읽을 수 없어 '확인 불가'로 표시)
+  (콘테스트코리아는 세부요강 본문, 위비티는 크롬(헤드리스)으로 연 상세내용으로 판별)
 결과: feed.json (접수 마감이 지나지 않은 대회만)
 실행: python3 scraper.py [출력경로]
 """
 import json, re, sys, time, html, hashlib
 from datetime import date, datetime, timedelta, timezone
-import urllib.request, urllib.parse
+import urllib.request, urllib.parse, shutil, subprocess
+from html.parser import HTMLParser
 
 KST = timezone(timedelta(hours=9))
 TODAY = datetime.now(KST).date()
@@ -139,10 +140,26 @@ def ck_list(host, page):
         m = re.search(r'href="(view\.php\?[^"]+)"', li)
         if not m: continue
         cond = txt((re.search(r'class="condition">(.*?)</span>', li, re.S) or [None, ""])[1])
-        out.append({"href": html.unescape(m[1]), "cond": cond,
+        ann = txt((re.search(r'class="step-3"><em>발표</em>(.*?)</span>', li, re.S) or [None, ""])[1])
+        out.append({"href": html.unescape(m[1]), "cond": cond, "ann": ann,
                     "title": txt((re.search(r'class="txt">(.*?)</span>', li, re.S) or [None, ""])[1]),
                     "category": txt((re.search(r'class="category">(.*?)</span>', li, re.S) or [None, ""])[1])})
     return out
+
+ANN_BODY = re.compile(r"(결과|수상자|당선작|입상자|최종)\s*(발표|공지|안내)[^0-9\n]{0,12}(20\d\d)\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})")
+def announce_date(list_ann, body, reg_end):
+    """목록의 '발표 MM.DD'(연도 없음)를 접수 마감 연도 기준으로 계산. 없으면 본문에서 찾음."""
+    m = re.match(r"(\d{1,2})\.(\d{1,2})", list_ann or "")
+    if m and reg_end:
+        y = int(reg_end[:4]); d = _mk(y, int(m[1]), int(m[2]))
+        if d and d < reg_end: d = _mk(y + 1, int(m[1]), int(m[2]))
+        if d: return d
+    b = ANN_BODY.search(body or "")
+    if b: return _mk(int(b[3]), int(b[4]), int(b[5])) or ""
+    return ""
+def _mk(y, mo, d):
+    try: return date(y, mo, d).isoformat()
+    except ValueError: return ""
 
 def ck_detail(href):
     t = get(CK + href)
@@ -188,6 +205,7 @@ def collect_ck(max_pages=12):
                           "title": d["title"] or r["title"], "category": d["category"] or r["category"]})
                 d["prize"] = money(d["award"])
                 body = d.pop("_body", "")
+                d["announce"] = announce_date(r.get("ann"), body, d["regEnd"])
                 fs = fee_status(d["fee"], body); ab = ai_banned(body)
                 if fs == "paid" or ab:
                     EXCLUDED.append({"title": d["title"], "host": d["host"], "regEnd": d["regEnd"]})
@@ -201,6 +219,48 @@ def collect_ck(max_pages=12):
     return res
 
 # ---------------------------------------------------------------- 위비티
+# 위비티 상세 페이지는 일반 요청에는 내용을 비워서 보내고, 실제 브라우저로 열어야 내용이 나옵니다.
+# 그래서 설치된 크롬(헤드리스)으로 열어 읽습니다. 크롬이 없으면 상세는 건너뜁니다.
+CHROME = next((shutil.which(c) for c in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser") if shutil.which(c)), None)
+
+def browser_html(url):
+    if not CHROME: return ""
+    try:
+        r = subprocess.run([CHROME, "--headless=new", "--no-sandbox", "--disable-gpu", "--blink-settings=imagesEnabled=false",
+                            "--virtual-time-budget=4000", "--dump-dom", url], capture_output=True, timeout=60)
+        time.sleep(DELAY)
+        return r.stdout.decode("utf-8", "replace")
+    except Exception as e:
+        print("browser fail", url, e, file=sys.stderr); return ""
+
+class _ById(HTMLParser):
+    """id 가 일치하는 요소 안의 글자만 줄 단위로 모음"""
+    def __init__(self, target):
+        super().__init__(); self.t = target; self.depth = 0; self.lines = [""]
+    def handle_starttag(self, tag, attrs):
+        if self.depth: 
+            self.depth += tag not in ("br", "img", "hr", "input", "meta", "link")
+            if tag in ("br", "div", "p", "li", "tr"): self.lines.append("")
+        elif dict(attrs).get("id") == self.t: self.depth = 1
+    def handle_endtag(self, tag):
+        if self.depth and tag not in ("br", "img", "hr", "input", "meta", "link"): self.depth -= 1
+    def handle_data(self, d):
+        if self.depth: self.lines[-1] += d
+
+def wv_detail(ix):
+    t = browser_html(f"{WV}?c=find&s=1&gbn=view&gp=1&ix={ix}")
+    if "cd-info-list" not in t: return None
+    info = {}
+    for k, v in re.findall(r'<span class="tit">(.*?)</span>(.*?)</li>', t, re.S):
+        info[txt(k)] = v
+    p = _ById("viewContents"); p.feed(t)
+    body = "\n".join(x for x in (re.sub(r"\s+", " ", l).strip() for l in p.lines) if x)
+    reg = re.findall(r"20\d\d-\d\d-\d\d", txt(info.get("접수기간", "")))
+    hp = re.search(r'href="(https?://[^"]+)"', info.get("홈페이지", ""))
+    top = txt(info.get("1등 상금", ""))
+    return {"target": txt(info.get("응모대상", "")), "regStart": reg[0] if reg else "", "regEnd": reg[-1] if reg else "",
+            "homepage": html.unescape(hp[1]) if hp else "", "prizeRange": txt(info.get("총 상금", "")),
+            "award": ("1등 " + top) if top else "", "_body": body}
 WV = "https://www.wevity.com/"
 WV_HOSTS = {"6": "정부·공공기관", "7": "공기업", "37": "협회·위원회"}
 
@@ -239,7 +299,27 @@ def collect_wv(max_pages=8):
                             "feeStatus": "unknown", "aiRule": "확인 불가", "checked": False})
             print(f"wv cidx={cidx} page={p} live={live} total={len(res)}", file=sys.stderr)
             if live == 0: break
-    return res
+    out = []
+    for it in res:
+        d = wv_detail(it["id"][2:])
+        if not d:
+            out.append(it); continue
+        body = d.pop("_body", "")
+        for k, v in d.items():
+            if v: it[k] = v
+        fs = fee_status("", body); ab = ai_banned(body)
+        if fs == "paid" or ab:
+            EXCLUDED.append({"title": it["title"], "host": it["host"], "regEnd": it["regEnd"]})
+            print(f"  제외(위비티): {it['title'][:40]} / {'참가비' if fs == 'paid' else 'AI 금지: ' + ab}", file=sys.stderr)
+            continue
+        it["prize"] = money(body) or money(d.get("award", ""))
+        it["announce"] = announce_date("", body, it["regEnd"])
+        it["feeStatus"] = fs or ("nomention" if body else "unknown")
+        it["aiRule"] = "확인됨(금지 문구 없음)" if body else "확인 불가"
+        it["checked"] = bool(body)
+        out.append(it)
+    print(f"wv details: {sum(1 for i in out if i.get('checked'))}/{len(out)} checked", file=sys.stderr)
+    return out
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "feed.json"
