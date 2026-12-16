@@ -681,7 +681,7 @@ addEventListener('hashchange',render);
    PASS_HASH 가 비어 있으면 처음 열 때 비밀번호를 정하는 화면이 나옵니다.
    나온 글자를 아래 따옴표 안에 붙여넣고 저장하면 그 비밀번호로 잠깁니다.
    (가벼운 잠금입니다. 공모전 목록 feed.json 자체는 공개 파일입니다.) */
-const PASS_HASH = "";
+const PASS_HASH = "35145f0f380fe6160c7b188e9731e6a0210466ba9bfa3397442d79fb3fe3011c";
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('contest-cal:'+t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const GK='contest_gate';
 function unlock(){document.body.classList.remove('locked');$('#gate').hidden=true}
