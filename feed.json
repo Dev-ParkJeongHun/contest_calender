@@ -1,6 +1,6 @@
 {
-"collectedAt": "2026-12-16T16:15+09:00",
-"count": 61,
+"collectedAt": "2026-12-16T17:59+09:00",
+"count": 57,
 "items": [
 {
 "title": "2026 청년 상담수기 공모 '올해의 마음어워즈'",
@@ -93,7 +93,12 @@
 "prize": 2000000,
 "feeStatus": "free",
 "aiRule": "확인됨(금지 문구 없음)",
-"checked": true
+"checked": true,
+"categories": "네이밍/슬로건",
+"status": "마감임박",
+"alsoAt": [
+"https://www.wevity.com/?c=find&s=1&gbn=view&ix=112443"
+]
 },
 {
 "title": "인천광역시교육청 후원 '2026 J.S. 바흐 국제 페스티벌 콩쿠르 실용음악 부문'",
@@ -120,27 +125,6 @@
 "checked": true
 },
 {
-"id": "wv112443",
-"src": "위비티",
-"url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112443",
-"title": "[(재)영월문화관광재단] 제60회 단종문화제 슬로건 공모전",
-"host": "(재)영월문화관광재단",
-"hostType": "협회·위원회",
-"category": "네이밍/슬로건",
-"categories": "네이밍/슬로건",
-"regStart": "",
-"regEnd": "2026-12-17",
-"status": "마감임박",
-"prize": 0,
-"award": "",
-"homepage": "",
-"applyUrl": "",
-"target": "",
-"feeStatus": "unknown",
-"aiRule": "확인 불가",
-"checked": false
-},
-{
 "title": "2026 미디어아트 영상 공모전",
 "host": "전남광주통합특별시 동구",
 "category": "사진•영상•영화제",
@@ -162,7 +146,12 @@
 "prize": 3000000,
 "feeStatus": "free",
 "aiRule": "확인됨(금지 문구 없음)",
-"checked": true
+"checked": true,
+"categories": "영상/UCC/사진",
+"status": "마감임박",
+"alsoAt": [
+"https://www.wevity.com/?c=find&s=1&gbn=view&ix=112551"
+]
 },
 {
 "title": "2026 계양 마을굿즈 캐릭터 디자인 공모전",
@@ -216,27 +205,6 @@
 "alsoAt": [
 "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112467"
 ]
-},
-{
-"id": "wv112551",
-"src": "위비티",
-"url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112551",
-"title": "2026 미디어아트(빛의읍성ㆍ빛의분수대) 영상공모전",
-"host": "전남광주통합특별시 동구",
-"hostType": "정부·공공기관",
-"category": "영상/UCC/사진",
-"categories": "영상/UCC/사진",
-"regStart": "",
-"regEnd": "2026-12-18",
-"status": "마감임박",
-"prize": 0,
-"award": "",
-"homepage": "",
-"applyUrl": "",
-"target": "",
-"feeStatus": "unknown",
-"aiRule": "확인 불가",
-"checked": false
 },
 {
 "id": "wv112038",
@@ -395,7 +363,12 @@
 "prize": 1900000,
 "feeStatus": "free",
 "aiRule": "확인됨(금지 문구 없음)",
-"checked": true
+"checked": true,
+"categories": "네이밍/슬로건",
+"status": "마감임박",
+"alsoAt": [
+"https://www.wevity.com/?c=find&s=1&gbn=view&ix=112490"
+]
 },
 {
 "title": "2026 부산 미래 직업·평생교육 AI 영상 공모전",
@@ -420,27 +393,6 @@
 "feeStatus": "free",
 "aiRule": "확인됨(금지 문구 없음)",
 "checked": true
-},
-{
-"id": "wv112490",
-"src": "위비티",
-"url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112490",
-"title": "1004섬 분재정원 새 이름 공모전",
-"host": "신안군",
-"hostType": "정부·공공기관",
-"category": "네이밍/슬로건",
-"categories": "네이밍/슬로건",
-"regStart": "",
-"regEnd": "2026-12-23",
-"status": "마감임박",
-"prize": 0,
-"award": "",
-"homepage": "",
-"applyUrl": "",
-"target": "",
-"feeStatus": "unknown",
-"aiRule": "확인 불가",
-"checked": false
 },
 {
 "title": "2026 지역 중소기업 숏폼 영상 공모전",
@@ -1385,28 +1337,12 @@
 "prize": 11000000,
 "feeStatus": "free",
 "aiRule": "확인됨(금지 문구 없음)",
-"checked": true
-},
-{
-"id": "wv112619",
-"src": "위비티",
-"url": "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112619",
-"title": "2027 5·18문학상 신인상 작품 공모",
-"host": "5‧18기념재단",
-"hostType": "협회·위원회",
-"category": "문학/글/시나리오",
+"checked": true,
 "categories": "문학/글/시나리오",
-"regStart": "",
-"regEnd": "2027-03-11",
 "status": "접수예정",
-"prize": 0,
-"award": "",
-"homepage": "",
-"applyUrl": "",
-"target": "",
-"feeStatus": "unknown",
-"aiRule": "확인 불가",
-"checked": false
+"alsoAt": [
+"https://www.wevity.com/?c=find&s=1&gbn=view&ix=112619"
+]
 },
 {
 "title": "2027년 제14회 LS ELECTRIC배 전국수중사진공모전",
