@@ -224,10 +224,35 @@ footer{border-top:2px dashed var(--line)}
 .empty{background:var(--card);border-radius:var(--r)}
 @media(prefers-reduced-motion:no-preference){.day,.btn,.crow{transition:transform .15s,background .15s}}
 @media(max-width:640px){.cal{gap:3px}.day{border-radius:10px}nav.tabs{width:auto}}
+#gate{position:fixed;inset:0;z-index:50;background:light-dark(#1d2939,#0b1220);display:grid;place-items:center;padding:20px}
+#gate[hidden]{display:none}
+.gbox{background:var(--card);border-radius:28px;padding:28px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgb(0 0 0/.35)}
+.gbox h2{margin:0;font-family:"Jua",sans-serif;font-weight:400;font-size:26px}
+.gbox input[type=password],.gbox textarea{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:8px 14px;font-size:16px;width:100%}
+.gbox textarea{font:13px/1.4 monospace;resize:none}
+.gchk[hidden]{display:none}
+.gchk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+.gbox .err{color:var(--red)}
+body.locked>header,body.locked>main,body.locked>footer{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack tbody td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="gate" hidden>
+ <form class="gbox" id="gForm">
+  <h2 id="gTitle">공공 공모전 · 경진대회</h2>
+  <p class="sub" id="gMsg">비밀번호를 입력하세요</p>
+  <input type="password" id="gPw" autocomplete="current-password" aria-label="비밀번호" required>
+  <input type="password" id="gPw2" autocomplete="new-password" aria-label="비밀번호 확인" placeholder="한 번 더 입력" hidden>
+  <label class="gchk"><input type="checkbox" id="gKeep" checked> 이 기기에서 기억하기</label>
+  <button class="btn" type="submit" id="gBtn">들어가기</button>
+  <div id="gOut" hidden>
+   <p class="sub">아래 글자를 복사해서 GitHub의 <b>index.html</b> 위쪽 <code>PASS_HASH = ""</code> 의 따옴표 안에 붙여넣고 저장하세요.</p>
+   <textarea id="gHash" readonly rows="3"></textarea>
+   <button class="btn ghost sm" type="button" id="gCopy">복사</button>
+  </div>
+ </form>
+</div>
 <header>
  <div class="wrap">
   <div class="top">
@@ -373,7 +398,7 @@ footer{border-top:2px dashed var(--line)}
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
-<footer><div class="wrap"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button class="btn ghost sm" type="button" id="expBtn">기록 백업 내려받기</button><label class="btn ghost sm">백업 파일 불러오기<input type="file" id="impIn" accept="application/json,.json" hidden></label></div>출처: 콘테스트코리아, 위비티 공고를 매일 오후 6시에 수집합니다. 세부 조건은 반드시 원문 공고에서 확인하세요. 입상률은 결과가 나온 대회 기준입니다.</div></footer>
+<footer><div class="wrap"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button class="btn ghost sm" type="button" id="lockBtn">이 기기 잠그기</button><button class="btn ghost sm" type="button" id="expBtn">기록 백업 내려받기</button><label class="btn ghost sm">백업 파일 불러오기<input type="file" id="impIn" accept="application/json,.json" hidden></label></div>출처: 콘테스트코리아, 위비티 공고를 매일 오후 6시에 수집합니다. 세부 조건은 반드시 원문 공고에서 확인하세요. 입상률은 결과가 나온 대회 기준입니다.</div></footer>
 
 <script>
 {
@@ -616,6 +641,39 @@ $('#list').addEventListener('change',e=>{
 addEventListener('keydown',e=>{if(route()!=='calendar'||document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click()});
 addEventListener('hashchange',render);
 
+
+/* ---- 비밀번호 화면 ----
+   PASS_HASH 가 비어 있으면 처음 열 때 비밀번호를 정하는 화면이 나옵니다.
+   나온 글자를 아래 따옴표 안에 붙여넣고 저장하면 그 비밀번호로 잠깁니다.
+   (가벼운 잠금입니다. 공모전 목록 feed.json 자체는 공개 파일입니다.) */
+const PASS_HASH = "";
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('contest-cal:'+t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const GK='contest_gate';
+function unlock(){document.body.classList.remove('locked');$('#gate').hidden=true}
+async function gate(){
+ let saved='';try{saved=localStorage.getItem(GK)||''}catch(e){}
+ if(PASS_HASH&&saved===PASS_HASH){unlock();return}
+ document.body.classList.add('locked');$('#gate').hidden=false;
+ const setup=!PASS_HASH;
+ if(setup){$('#gMsg').textContent='처음 쓰실 비밀번호를 정해 주세요';$('#gPw2').hidden=false;$('#gPw').autocomplete='new-password';$('#gBtn').textContent='비밀번호 만들기';$('.gchk').hidden=true}
+ $('#gPw').focus();
+ $('#gForm').addEventListener('submit',async e=>{
+  e.preventDefault();const pw=$('#gPw').value;
+  if(setup){
+   if(pw.length<4){$('#gMsg').textContent='4자 이상으로 정해 주세요';$('#gMsg').className='sub err';return}
+   if(pw!==$('#gPw2').value){$('#gMsg').textContent='두 번 입력한 비밀번호가 다릅니다';$('#gMsg').className='sub err';return}
+   $('#gHash').value=await sha(pw);$('#gOut').hidden=false;$('#gMsg').textContent='아래 순서대로 저장하면 잠금이 켜집니다';$('#gMsg').className='sub';
+   $('#gBtn').textContent='일단 들어가기';$('#gForm').onsubmit=null;
+   $('#gBtn').onclick=ev=>{ev.preventDefault();unlock()};return;
+  }
+  const h=await sha(pw);
+  if(h===PASS_HASH){if($('#gKeep').checked){try{localStorage.setItem(GK,h)}catch(e){}}unlock()}
+  else{$('#gMsg').textContent='비밀번호가 맞지 않습니다';$('#gMsg').className='sub err';$('#gPw').select()}
+ });
+ $('#gCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#gHash').value);toast('복사했습니다')}catch(e){$('#gHash').select()}});
+}
+gate();
+
 /* data */
 render();
 $('#mode').textContent='공모전 데이터를 불러오는 중…';
@@ -627,6 +685,7 @@ fetch('feed.json?t='+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);ret
 }).catch(e=>{$('#mode').textContent='feed.json을 불러오지 못했습니다. GitHub Pages 주소로 열었는지 확인해 주세요. ('+e.message+')'});
 
 /* backup */
+$('#lockBtn').addEventListener('click',()=>{try{localStorage.removeItem(GK)}catch(e){}location.reload()});
 $('#expBtn').addEventListener('click',()=>{
  const blob=new Blob([JSON.stringify({version:2,exportedAt:new Date().toISOString(),track},null,1)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`공모전기록_${TODAY}.json`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
