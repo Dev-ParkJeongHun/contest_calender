@@ -1,5 +1,5 @@
 {
-"collectedAt": "2026-12-25T01:04+09:00",
+"collectedAt": "2026-12-26T01:08+09:00",
 "count": 58,
 "items": [
 {
@@ -551,7 +551,7 @@
 "aiRule": "확인됨(금지 문구 없음)",
 "checked": true,
 "categories": "기획/아이디어",
-"status": "접수중",
+"status": "마감임박",
 "alsoAt": [
 "https://www.wevity.com/?c=find&s=1&gbn=view&ix=112805"
 ]
